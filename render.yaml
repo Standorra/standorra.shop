@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: standora-shop
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: GMAIL_USER
+        sync: false          # wird manuell im Render-Dashboard gesetzt
+      - key: GMAIL_APP_PASSWORD
+        sync: false
+      - key: OWNER_EMAIL
+        sync: false
