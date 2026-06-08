@@ -39,26 +39,29 @@ app.post('/api/send-order', async (req, res) => {
     }
   }
 
-  const user  = process.env.GMAIL_USER;
-  const pass  = process.env.GMAIL_APP_PASSWORD;
-  const owner = process.env.OWNER_EMAIL || user;
+  const fromEmail = process.env.FROM_EMAIL || process.env.BREVO_USER;
+  const owner     = process.env.OWNER_EMAIL || fromEmail;
 
-  if (!user || !pass) {
-    console.error('GMAIL_USER oder GMAIL_APP_PASSWORD fehlt');
+  if (!process.env.BREVO_USER || !process.env.BREVO_KEY) {
+    console.error('BREVO_USER oder BREVO_KEY fehlt');
     return res.status(500).json({ error: 'Serverkonfiguration unvollständig' });
   }
 
+  // Brevo SMTP – funktioniert auf Render (Gmail SMTP ist dort geblockt)
   const transporter = nodemailer.createTransport({
-    host:   'smtp.gmail.com',
-    port:   465,
-    secure: true,
-    auth:   { user, pass },
+    host:   'smtp-relay.brevo.com',
+    port:   587,
+    secure: false,
+    auth: {
+      user: process.env.BREVO_USER,  // dein Brevo-Login (E-Mail)
+      pass: process.env.BREVO_KEY,   // Brevo SMTP-Key (nicht dein Passwort)
+    },
   });
 
   try {
     // 1) Bestätigungs-E-Mail → Kunde
     await transporter.sendMail({
-      from:    `"Standora" <${user}>`,
+      from:    `"Standora" <${fromEmail}>`,
       to:      d.customerEmail,
       subject: `Deine Bestellung bei Standora – ${d.orderNumber}`,
       html:    customerHtml(d),
@@ -66,7 +69,7 @@ app.post('/api/send-order', async (req, res) => {
 
     // 2) Benachrichtigung → euch
     await transporter.sendMail({
-      from:    `"Standora Shop" <${user}>`,
+      from:    `"Standora Shop" <${fromEmail}>`,
       to:      owner,
       subject: `[Neue Bestellung] ${d.orderNumber} – ${d.customerName} – ${d.total} CHF`,
       html:    ownerHtml(d),
